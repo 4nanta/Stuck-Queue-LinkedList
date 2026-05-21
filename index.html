@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linear Web Manager — Data Structure Visualizer</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #0f0f13;
+            color: #e8e8f0;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        h1, h2, h3, h4, .font-mono {
+            font-family: 'Space Mono', monospace;
+            font-weight: 700;
+        }
+
+        /* --- Layout Aplikasi --- */
+        .wrapper {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: #18181f;
+            padding: 20px 32px;
+            border-bottom: 1px solid #2e2e3e;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-title {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .brand-sub {
+            font-size: 12px;
+            color: #7a7a96;
+        }
+
+        /* Menu Navigasi Tab */
+        .nav-tabs {
+            display: flex;
+            gap: 5px;
+            background: #21212b;
+            border-radius: 10px;
+            padding: 4px;
+        }
+
+        .tab-btn {
+            padding: 8px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Space Mono', monospace;
+            font-size: 13px;
+            font-weight: 700;
+            border: none;
+            background: transparent;
+            color: #7a7a96;
+            transition: all 0.2s;
+        }
+
+        .tab-btn:hover {
+            color: #e8e8f0;
+            background: #2a2a38;
+        }
+
+        /* Warna aktif masing-masing tab */
+        .tab-btn.active.stk { background: #7c6af7; color: #fff; }
+        .tab-btn.active.que { background: #2ab5a0; color: #fff; }
+        .tab-btn.active.ll { background: #e86a3a; color: #fff; }
+
+        main {
+            flex: 1;
+            padding: 28px 32px;
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 24px;
+            max-width: 1300px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        @media (max-width: 900px) {
+            main {
+                grid-template-columns: 1fr;
+                padding: 16px;
+            }
+        }
+
+        /* --- Komponen Panel Kontrol --- */
+        .card-panel {
+            background: #18181f;
+            border: 1px solid #2e2e3e;
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .card-head {
+            padding: 16px 20px;
+            border-bottom: 1px solid #2e2e3e;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .indicator-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .card-body {
+            padding: 20px;
+        }
+
+        /* --- Area Utama Visualisasi --- */
+        .box-tampilan {
+            background: #18181f;
+            border: 1px solid #2e2e3e;
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .tampilan-head {
+            padding: 14px 20px;
+            border-bottom: 1px solid #2e2e3e;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .tampilan-title-area {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .badge-tipe {
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 20px;
+            text-transform: uppercase;
+        }
+
+        .tampilan-body {
+            padding: 24px 20px;
+            min-height: 280px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        /* --- Style khusus Stack --- */
+        .stack-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        .stack-info-text {
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            color: #7a7a96;
+            margin-bottom: 6px;
+        }
+
+        .stack-block {
+            width: 200px;
+            height: 52px;
+            border: 1.5px solid #3a3a52;
+            border-bottom: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            position: relative;
+            background: #21212b;
+            transition: all 0.25s ease;
+        }
+
+        .stack-block:last-child {
+            border-bottom: 1.5px solid #3a3a52;
+            border-radius: 0 0 10px 10px;
+        }
+
+        .stack-block:first-child {
+            border-radius: 10px 10px 0 0;
+        }
+
+        .stack-block.is-top {
+            border-color: #7c6af7;
+            background: rgba(124, 106, 247, 0.12);
+        }
+
+        .stack-block.is-top::after {
+            content: '← TOP';
+            position: absolute;
+            right: -54px;
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            color: #7c6af7;
+            font-weight: 700;
+        }
+
+        .stack-base-line {
+            width: 200px;
+            height: 8px;
+            background: #3a3a52;
+            border-radius: 0 0 10px 10px;
+            margin-top: -1px;
+        }
+
+        /* --- Style khusus Queue --- */
+        .queue-row {
+            display: flex;
+            align-items: center;
+            padding: 20px 0;
+            overflow-x: auto;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .queue-block {
+            min-width: 72px;
+            height: 60px;
+            border: 1.5px solid #3a3a52;
+            border-right: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            background: #21212b;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .queue-block:first-child { border-radius: 10px 0 0 10px; }
+        .queue-block:last-child {
+            border-right: 1.5px solid #3a3a52;
+            border-radius: 0 10px 10px 0;
+        }
+
+        .queue-block.is-front {
+            border-color: #2ab5a0;
+            background: rgba(42, 181, 160, 0.12);
+        }
+
+        .queue-block.is-front::after {
+            content: 'FRONT';
+            position: absolute;
+            top: -22px;
+            font-family: 'Space Mono', monospace;
+            font-size: 9px;
+            color: #2ab5a0;
+            font-weight: 700;
+        }
+
+        .queue-block.is-rear {
+            border-color: #4dd4bf;
+            background: rgba(42, 181, 160, 0.08);
+        }
+
+        .queue-block.is-rear::after {
+            content: 'REAR';
+            position: absolute;
+            bottom: -22px;
+            font-family: 'Space Mono', monospace;
+            font-size: 9px;
+            color: #4dd4bf;
+            font-weight: 700;
+        }
+
+        .panah-queue {
+            font-size: 20px;
+            color: #2ab5a0;
+            margin: 0 2px;
+            flex-shrink: 0;
+        }
+
+        /* --- Style khusus Linked List --- */
+        .ll-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            padding: 20px 0;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .ll-item {
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+
+        .ll-node-box {
+            display: flex;
+            border: 1.5px solid #3a3a52;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #21212b;
+            height: 56px;
+        }
+
+        .ll-node-box.is-head {
+            border-color: #e86a3a;
+            background: rgba(232, 106, 58, 0.12);
+        }
+
+        .ll-node-box.is-tail {
+            border-color: #f0906a;
+        }
+
+        .node-val {
+            width: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Space Mono', monospace;
+            font-size: 14px;
+            font-weight: 700;
+            border-right: 1.5px solid #3a3a52;
+        }
+
+        .node-next {
+            width: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            color: #4a4a66;
+            font-family: 'Space Mono', monospace;
+        }
+
+        .panah-ll {
+            display: flex;
+            align-items: center;
+            padding: 0 4px;
+            color: #e86a3a;
+            font-size: 20px;
+        }
+
+        .box-null {
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            font-family: 'Space Mono', monospace;
+            font-size: 12px;
+            color: #7a7a96;
+            border: 1.5px dashed #3a3a52;
+            border-radius: 10px;
+            height: 56px;
+        }
+
+        .label-headtail {
+            position: absolute;
+            top: -22px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Space Mono', monospace;
+            font-size: 9px;
+            font-weight: 700;
+        }
+
+        /* --- Form Input & Tombol --- */
+        .form-grup {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            font-size: 12px;
+            color: #7a7a96;
+            font-family: 'Space Mono', monospace;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .input-inline {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        input[type=text] {
+            flex: 1;
+            padding: 10px 14px;
+            background: #21212b;
+            border: 1.5px solid #3a3a52;
+            border-radius: 10px;
+            color: #e8e8f0;
+            font-family: 'Space Mono', monospace;
+            font-size: 14px;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #f7d06a;
+        }
+
+        .btn-aksi {
+            padding: 9px 16px;
+            border-radius: 10px;
+            border: none;
+            font-family: 'Space Mono', monospace;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .btn-aksi:active {
+            transform: scale(0.97);
+        }
+
+        .bg-stk { background: #7c6af7; color: #fff; }
+        .bg-stk:hover { background: #a99af9; }
+        .bg-que { background: #2ab5a0; color: #fff; }
+        .bg-que:hover { background: #4dd4bf; }
+        .bg-ll { background: #e86a3a; color: #fff; }
+        .bg-ll:hover { background: #f0906a; }
+        
+        .btn-biasa { background: #2a2a38; color: #7a7a96; border: 1.5px solid #3a3a52; }
+        .btn-biasa:hover { color: #e8e8f0; border-color: #3a3a52; }
+        .btn-hapus { background: transparent; color: #e05050; border: 1.5px solid #e05050; }
+        .btn-hapus:hover { background: #e05050; color: #fff; }
+
+        .grid-tombol {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .w-full {
+            grid-column: 1 / -1;
+        }
+
+        /* --- Area Log --- */
+        .box-log {
+            background: #21212b;
+            border: 1.5px solid #2e2e3e;
+            border-radius: 10px;
+            padding: 12px;
+            height: 180px;
+            overflow-y: auto;
+            font-family: 'Space Mono', monospace;
+            font-size: 12px;
+        }
+
+        .log-row {
+            padding: 1px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+        }
+
+        .color-op { color: #f7d06a; font-weight: 700; }
+        .color-err { color: #e05050; }
+        .color-info { color: #7a7a96; }
+
+        /* --- Kotak Info Penjelasan --- */
+        .box-keterangan {
+            background: #21212b;
+            border: 1.5px solid #2e2e3e;
+            border-radius: 10px;
+            padding: 14px 16px;
+            font-size: 13px;
+            color: #7a7a96;
+            line-height: 1.7;
+        }
+
+        .box-keterangan strong { color: #e8e8f0; }
+        .box-keterangan code { background: #2a2a38; border-radius: 4px; padding: 1px 5px; font-family: 'Space Mono', monospace; color: #f7d06a; }
+
+        /* --- Baris Status Stats --- */
+        .row-status {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .kotak-stat {
+            flex: 1;
+            background: #21212b;
+            border: 1.5px solid #2e2e3e;
+            border-radius: 10px;
+            padding: 10px 14px;
+            text-align: center;
+        }
+
+        .stat-angka {
+            font-family: 'Space Mono', monospace;
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #7a7a96;
+            margin-top: 3px;
+        }
+
+        /* Efek Kedip Manual */
+        .kedip { animation: efekKedip 0.5s ease; }
+        @keyframes efekKedip {
+            50% { background: rgba(247, 208, 106, 0.25); }
+        }
+
+        /* Navigasi Konten Halaman */
+        .halaman { display: none; }
+        .halaman.active { display: contents; }
+
+        .kosong-text {
+            font-family: 'Space Mono', monospace;
+            font-size: 13px;
+            color: #4a4a66;
+            padding: 40px 0;
+        }
+
+        .badge-bawah {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .badge-p {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-family: 'Space Mono', monospace;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <header>
+        <div class="brand">
+            <div>
+                <div class="brand-title">(S), (Q), (LL)</div>
+                <div class="brand-sub">Implementasi Struktur Data Linear</div>
+            </div>
+        </div>
+        <div class="nav-tabs">
+            <button class="tab-btn active stk" onclick="gantiTab('stack')">STACK</button>
+            <button class="tab-btn que" onclick="gantiTab('queue')">QUEUE</button>
+            <button class="tab-btn ll" onclick="gantiTab('linkedlist')">LINKED LIST</button>
+        </div>
+    </header>
+
+    <main>
+        <div class="box-tampilan">
+            
+            <div id="view-stack" class="halaman active">
+                <div class="tampilan-head">
+                    <div class="tampilan-title-area">
+                        <div class="badge-tipe" style="background:rgba(124,106,247,0.15); color:#7c6af7">STACK</div>
+                        <span style="font-family:'Space Mono',monospace; font-size:13px; font-weight:700">Browser History — Back/Forward</span>
+                    </div>
+                    <span id="stack-count-view" style="font-family:'Space Mono',monospace; font-size:12px; color:#7a7a96">0 items</span>
+                </div>
+                <div class="tampilan-body">
+                    <div id="canvas-stack" class="stack-wrapper">
+                        <div class="kosong-text">— stack kosong —</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-queue" class="halaman">
+                <div class="tampilan-head">
+                    <div class="tampilan-title-area">
+                        <div class="badge-tipe" style="background:rgba(42,181,160,0.15); color:#2ab5a0">QUEUE</div>
+                        <span style="font-family:'Space Mono',monospace; font-size:13px; font-weight:700">Tiket Antrian Digital</span>
+                    </div>
+                    <span id="queue-count-view" style="font-family:'Space Mono',monospace; font-size:12px; color:#7a7a96">0 items</span>
+                </div>
+                <div class="tampilan-body" style="justify-content: center;">
+                    <div style="display:flex; width:100%; align-items:center; font-family:'Space Mono',monospace; font-size:12px; color:#7a7a96; margin-bottom:16px">
+                        <span style="color:#2ab5a0">ENQUEUE →</span>
+                        <span style="flex:1; border-top:1px dashed #3a3a52; margin:0 10px"></span>
+                        <span style="color:#4dd4bf">→ DEQUEUE</span>
+                    </div>
+                    <div id="canvas-queue" class="queue-row">
+                        <div class="kosong-text">— antrian kosong —</div>
+                    </div>
+                    <div class="badge-bawah" id="queue-labels-area"></div>
+                </div>
+            </div>
+
+            <div id="view-linkedlist" class="halaman">
+                <div class="tampilan-head">
+                    <div class="tampilan-title-area">
+                        <div class="badge-tipe" style="background:rgba(232,106,58,0.15); color:#e86a3a">LINKED LIST</div>
+                        <span style="font-family:'Space Mono',monospace; font-size:13px; font-weight:700">Playlist Lagu</span>
+                    </div>
+                    <span id="ll-count-view" style="font-family:'Space Mono',monospace; font-size:12px; color:#7a7a96">0 nodes</span>
+                </div>
+                <div class="tampilan-body" style="overflow-x:auto; justify-content: center;">
+                    <div id="canvas-ll" class="ll-row">
+                        <div class="kosong-text">— list kosong —</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div>
+            <div id="ctrl-stack" class="halaman active">
+                <div class="card-panel" style="margin-bottom:16px">
+                    <div class="card-head">
+                        <div class="indicator-dot" style="background:#7c6af7"></div>
+                        <div class="font-mono" style="font-size:14px">Stack Controls</div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row-status">
+                            <div class="kotak-stat">
+                                <div class="stat-angka" id="stk-stat-size" style="color:#7c6af7">0</div>
+                                <div class="stat-label">Size</div>
+                            </div>
+                            <div class="kotak-stat">
+                                <div class="stat-angka" id="stk-stat-top" style="color:#f7d06a">—</div>
+                                <div class="stat-label">Top</div>
+                            </div>
+                            <div class="kotak-stat">
+                                <div class="stat-angka" style="color:#7a7a96">8</div>
+                                <div class="stat-label">Capacity</div>
+                            </div>
+                        </div>
+                        <div class="form-grup">
+                            <div class="form-label">Push Element</div>
+                            <div class="input-inline">
+                                <input type="text" id="input-stack" placeholder="Ketik nilai / URL..." maxlength="16" onkeydown="if(event.key==='Enter')eksekusiPush()">
+                                <button class="btn-aksi bg-stk" onclick="eksekusiPush()">PUSH</button>
+                            </div>
+                        </div>
+                        <div class="grid-tombol">
+                            <button class="btn-aksi btn-biasa" onclick="eksekusiPop()">POP ↑</button>
+                            <button class="btn-aksi btn-biasa" onclick="eksekusiPeekStack()">PEEK</button>
+                            <button class="btn-aksi btn-biasa" onclick="eksekusiUndoStack()">↩ UNDO</button>
+                            <button class="btn-aksi btn-biasa" onclick="eksekusiRedoStack()">REDO ↪</button>
+                            <button class="btn-aksi btn-hapus w-full" onclick="resetStack()">CLEAR STACK</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-panel">
+                    <div class="card-head"><div class="indicator-dot" style="background:#f7d06a"></div><div class="font-mono" style="font-size:14px">Operation Log</div></div>
+                    <div class="card-body" style="padding-bottom:15px">
+                        <div class="box-log" id="log-stack">
+                            <div class="log-row color-info">[INFO] Aplikasi visualizer stack siap...</div>
+                        </div>
+                        <div class="box-keterangan" style="margin-top:12px">
+                            <strong>LIFO</strong> — Last In, First Out<br>
+                            <code>push()</code> masukkan data · <code>pop()</code> keluarkan data teratas<br>
+                            Contoh Riil: <strong>Tombol Back browser</strong>, Undo/Redo text
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="ctrl-queue" class="halaman">
+                <div class="card-panel" style="margin-bottom:16px">
+                    <div class="card-head">
+                        <div class="indicator-dot" style="background:#2ab5a0"></div>
+                        <div class="font-mono" style="font-size:14px">Queue Controls</div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row-status">
+                            <div class="kotak-stat">
+                                <div class="stat-angka" id="que-stat-size" style="color:#2ab5a0">0</div>
+                                <div class="stat-label">Size</div>
+                            </div>
+                            <div class="kotak-stat">
+                                <div class="stat-angka" id="que-stat-front" style="color:#f7d06a">—</div>
+                                <div class="stat-label">Front</div>
+                            </div>
+                            <div class="kotak-stat">
+                                <div class="stat-angka" id="que-stat-rear" style="color:#7a7a96">—</div>
+                                <div class="stat-label">Rear</div>
+                            </div>
+                        </div>
+                        <div class="form-grup">
+                            <div class="form-label">Enqueue Tiket</div>
+                            <div class="input-inline">
+                                <input type="text" id="input-queue" placeholder="Nama / nomor antrian..." maxlength="12" onkeydown="if(event.key==='Enter')eksekusiEnqueue()">
+                                <button class="btn-aksi bg-que" onclick="eksekusiEnqueue()">ENQUEUE</button>
+                            </div>
+                        </div>
+                        <div class="grid-tombol">
+                            <button class="btn-aksi btn-biasa" onclick="eksekusiDequeue()">DEQUEUE →</button>
+                            <button class="btn-aksi btn-biasa" onclick="eksekusiPeekQueue()">PEEK FRONT</button>
+                            <button class="btn-aksi btn-biasa" onclick="isiOtomatisQueue()">AUTO FILL</button>
+                            <button class="btn-aksi btn-biasa" onclick="prosesSemuaQueue()">PROSES SEMUA</button>
+                            <button class="btn-aksi btn-hapus w-full" onclick="resetQueue()">CLEAR QUEUE</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-panel">
+                    <div class="card-head"><div class="indicator-dot" style="background:#f7d06a"></div><div class="font-mono" style="font-size:14px">Operation Log</div></div>
+                    <div class="card-body" style="padding-bottom:15px">
+                        <div class="box-log" id="log-queue">
+                            <div class="log-row color-info">[INFO] Aplikasi visualizer queue siap...</div>
+                        </div>
+                        <div class="box-keterangan" style="margin-top:12px">
+                            <strong>FIFO</strong> — First In, First Out<br>
+                            <code>enqueue()</code> masuk belakang · <code>dequeue()</code> ambil data terdepan<br>
+                            Contoh Riil: <strong>Sistem antrian CS</strong>, print queue data
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="ctrl-linkedlist" class="halaman">
+                <div class="card-panel" style="margin-bottom:16px">
+                    <div class="card-head">
+                        <div class="indicator-dot" style="background:#e86a3a"></div>
+                        <div class="font-mono" style="font-size:14px">Linked List Controls</div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row-status">
+                            <div class="kotak-stat">
+                                <div class="stat-angka" id="ll-stat-size" style="color:#e86a3a">0</div>
+                                <div class="stat-label">Nodes</div>
+                            </div>
+                            <div class="kotak-stat">
+                                <div class="stat-angka" id="ll-stat-head" style="color:#f7d06a">—</div>
+                                <div class="stat-label">Head</div>
+                            </div>
+                            <div class="kotak-stat">
+                                <div class="stat-angka" id="ll-stat-tail" style="color:#7a7a96">—</div>
+                                <div class="stat-label">Tail</div>
+                            </div>
+                        </div>
+                        <div class="form-grup" style="margin-bottom:10px">
+                            <div class="form-label">Input Nama Node</div>
+                            <input type="text" id="input-ll" placeholder="Ketik nama judul lagu..." maxlength="12" style="width:100%; margin-bottom:8px" onkeydown="if(event.key==='Enter')eksekusiInsertTail()">
+                            <div class="grid-tombol">
+                                <button class="btn-aksi bg-ll" onclick="eksekusiInsertHead()">INSERT HEAD</button>
+                                <button class="btn-aksi bg-ll" onclick="eksekusiInsertTail()">INSERT TAIL</button>
+                            </div>
+                        </div>
+                        <div class="form-grup" style="margin-bottom:10px">
+                            <div class="form-label">Delete Node</div>
+                            <div class="grid-tombol">
+                                <button class="btn-aksi btn-biasa" onclick="eksekusiDeleteHead()">DEL HEAD</button>
+                                <button class="btn-aksi btn-biasa" onclick="eksekusiDeleteTail()">DEL TAIL</button>
+                            </div>
+                        </div>
+                        <div class="form-grup">
+                            <div class="form-label">Menu Ekstra</div>
+                            <div class="grid-tombol">
+                                <button class="btn-aksi btn-biasa" onclick="eksekusiTraverseLL()">TRAVERSE →</button>
+                                <button class="btn-aksi btn-biasa" onclick="isiOtomatisLL()">AUTO FILL</button>
+                                <button class="btn-aksi btn-hapus w-full" onclick="resetLL()">CLEAR LIST</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-panel">
+                    <div class="card-head"><div class="indicator-dot" style="background:#f7d06a"></div><div class="font-mono" style="font-size:14px">Operation Log</div></div>
+                    <div class="card-body" style="padding-bottom:15px">
+                        <div class="box-log" id="log-ll">
+                            <div class="log-row color-info">[INFO] Aplikasi visualizer linked list siap...</div>
+                        </div>
+                        <div class="box-keterangan" style="margin-top:12px">
+                            <strong>Doubly Linked List</strong> — Tiap elemen punya data dan penunjuk alamat memory<br>
+                            <code>head</code> = elemen pertama · <code>tail</code> = elemen terakhir<br>
+                            Contoh Riil: <strong>Playlist pemutar musik</strong> (next/prev)
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+<footer style="text-align:center; padding:16px 0; font-size:12px; color:#7a7a96; font-family:'Space Mono', monospace;">
+    &copy; 2026 — Implementasi Struktur Data Linear oleh Rafly Prabu Ananta
+</footer>
+
+<script>
+    // ============================================================
+    // GLOBAL VARIABLE STATE DATA
+    // ============================================================
+    let tabSekarang = 'stack';
+
+    // Data tampung Stack
+    let arrayStack = [];
+    let historyUndo = [];
+    let historyRedo = [];
+    const MAX_KAPASITAS_STACK = 8;
+
+    // Data tampung Queue
+    let arrayQueue = [];
+
+    // Struktur Struktur Linked List data
+    class SimpulLagu {
+        constructor(nilai) {
+            this.val = nilai;
+            this.next = null;
+            this.prev = null;
+        }
+    }
+
+    class DoublyLinkedList {
+        constructor() {
+            this.head = null;
+            this.tail = null;
+            this.size = 0;
+        }
+
+        tambahDepan(nilai) {
+            const simpulBaru = new SimpulLagu(nilai);
+            if (!this.head) {
+                this.head = this.tail = simpulBaru;
+            } else {
+                simpulBaru.next = this.head;
+                this.head.prev = simpulBaru;
+                this.head = simpulBaru;
+            }
+            this.size++;
+        }
+
+        tambahBelakang(nilai) {
+            const simpulBaru = new SimpulLagu(nilai);
+            if (!this.tail) {
+                this.head = this.tail = simpulBaru;
+            } else {
+                this.tail.next = simpulBaru;
+                simpulBaru.prev = this.tail;
+                this.tail = simpulBaru;
+            }
+            this.size++;
+        }
+
+        hapusDepan() {
+            if (!this.head) return null;
+            const dataLama = this.head.val;
+            this.head = this.head.next;
+            if (this.head) {
+                this.head.prev = null;
+            } else {
+                this.tail = null;
+            }
+            this.size--;
+            return dataLama;
+        }
+
+        hapusBelakang() {
+            if (!this.tail) return null;
+            const dataLama = this.tail.val;
+            this.tail = this.tail.prev;
+            if (this.tail) {
+                this.tail.next = null;
+            } else {
+                this.head = null;
+            }
+            this.size--;
+            return dataLama;
+        }
+
+        buatMenjadiArray() {
+            const barisData = [];
+            let penunjuk = this.head;
+            while (penunjuk) {
+                barisData.push(penunjuk.val);
+                penunjuk = penunjuk.next;
+            }
+            return barisData;
+        }
+    }
+
+    let objekLL = new DoublyLinkedList();
+
+    // ============================================================
+    // LOGIKA PERGANTIAN TAB NAVIGASI
+    // ============================================================
+    function gantiTab(namaTab) {
+        tabSekarang = namaTab;
+        
+        // Atur class active di tombol navbar
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        
+        if(namaTab === 'stack') document.querySelector('.tab-btn.stk').classList.add('active');
+        if(namaTab === 'queue') document.querySelector('.tab-btn.que').classList.add('active');
+        if(namaTab === 'linkedlist') document.querySelector('.tab-btn.ll').classList.add('active');
+
+        // Sembunyikan dan tampilkan section view & panel kontrol
+        document.querySelectorAll('.halaman').forEach(page => page.classList.remove('active'));
+        document.getElementById(`view-${namaTab}`).classList.add('active');
+        document.getElementById(`ctrl-${namaTab}`).classList.add('active');
+    }
+
+    // Fungsi cetak log operasi
+    function cetakLog(idLogBox, operasi, deskripsi, jenis = '') {
+        const wadahLog = document.getElementById(idLogBox);
+        const elemenLog = document.createElement('div');
+        elemenLog.className = 'log-row';
+        if (jenis === 'err') elemenLog.classList.add('color-err');
+        if (jenis === 'info') elemenLog.classList.add('color-info');
+
+        elemenLog.innerHTML = `<span class="color-op">[${operasi}]</span> <span>${deskripsi}</span>`;
+        wadahLog.prepend(elemenLog);
+    }
+
+    // ============================================================
+    // LOGIKA RENDER & MANIPULASI DATA STACK
+    // ============================================================
+    function gambarUlangStack() {
+        const areaCanvas = document.getElementById('canvas-stack');
+        if (arrayStack.length === 0) {
+            areaCanvas.innerHTML = '<div class="kosong-text">— stack kosong —</div>';
+            document.getElementById('stk-stat-size').textContent = '0';
+            document.getElementById('stk-stat-top').textContent = '—';
+            document.getElementById('stack-count-view').textContent = '0 items';
+            return;
+        }
+
+        areaCanvas.innerHTML = '';
+        
+        const labelKapasitas = document.createElement('div');
+        labelKapasitas.className = 'stack-info-text';
+        labelKapasitas.textContent = `${arrayStack.length} dari ${MAX_KAPASITAS_STACK} Elemen`;
+        areaCanvas.appendChild(labelKapasitas);
+
+        // Balik urutan render biar data teratas ada di posisi atas monitor
+        const salinanStack = [...arrayStack].reverse();
+        salinanStack.forEach((nilai, indexTerbalik) => {
+            const indexAsli = arrayStack.length - 1 - indexTerbalik;
+            const blokSlot = document.createElement('div');
+            blokSlot.className = 'stack-block';
+            if (indexAsli === arrayStack.length - 1) {
+                blokSlot.classList.add('is-top');
+            }
+            blokSlot.id = `slot-stk-${indexAsli}`;
+            blokSlot.innerHTML = `<span class="font-mono" style="font-size:10px; color:#4a4a66">[${indexAsli}]</span><span class="font-mono" style="font-weight:700">${nilai}</span>`;
+            areaCanvas.appendChild(blokSlot);
+        });
+
+        const pondasiBawah = document.createElement('div');
+        pondasiBawah.className = 'stack-base-line';
+        areaCanvas.appendChild(pondasiBawah);
+
+        document.getElementById('stk-stat-size').textContent = arrayStack.length;
+        document.getElementById('stk-stat-top').textContent = arrayStack[arrayStack.length - 1];
+        document.getElementById('stack-count-view').textContent = `${arrayStack.length} items`;
+    }
+
+    function eksekusiPush() {
+        const inputan = document.getElementById('input-stack');
+        let dataInput = inputan.value.trim();
+        
+        if (!dataInput) {
+            dataInput = `URL_${arrayStack.length + 1}`;
+        }
+
+        if (arrayStack.length >= MAX_KAPASITAS_STACK) {
+            cetakLog('log-stack', 'ERROR', 'Gagal push! Ukuran stack sudah melampaui limit.', 'err');
+            return;
+        }
+
+        arrayStack.push(dataInput);
+        historyUndo.push({ aksi: 'push', val: dataInput });
+        historyRedo = []; // Kosongkan redo pas ada input baru masuk
+        inputan.value = '';
+        
+        gambarUlangStack();
+        cetakLog('log-stack', 'PUSH', `Menambahkan "${dataInput}" ke tumpukan tertinggi`);
+    }
+
+    function eksekusiPop() {
+        if (arrayStack.length === 0) {
+            cetakLog('log-stack', 'ERROR', 'Stack kosong! Tidak ada data untuk dikeluarkan.', 'err');
+            return;
+        }
+
+        const dataKeluar = arrayStack.pop();
+        historyUndo.push({ aksi: 'pop', val: dataKeluar });
+        
+        gambarUlangStack();
+        cetakLog('log-stack', 'POP', `Mengeluarkan "${dataKeluar}" dari data teratas`);
+    }
+
+    function eksekusiPeekStack() {
+        if (arrayStack.length === 0) {
+            cetakLog('log-stack', 'ERROR', 'Stack kosong! Tidak bisa mengintip elemen teratas.', 'err');
+            return;
+        }
+
+        const indexTop = arrayStack.length - 1;
+        const elemenTopDOM = document.getElementById(`slot-stk-${indexTop}`);
+        if (elemenTopDOM) {
+            elemenTopDOM.classList.add('kedip');
+            setTimeout(() => elemenTopDOM.classList.remove('kedip'), 500);
+        }
+
+        cetakLog('log-stack', 'PEEK', `Data paling atas saat ini: "${arrayStack[indexTop]}"`, 'info');
+    }
+
+    function eksekusiUndoStack() {
+        if (historyUndo.length === 0) {
+            cetakLog('log-stack', 'ERROR', 'Jejak operasi kosong, tidak bisa melakukan undo.', 'err');
+            return;
+        }
+
+        const historiTerakhir = historyUndo.pop();
+        historyRedo.push(historiTerakhir);
+
+        if (historiTerakhir.aksi === 'push') {
+            arrayStack.pop();
+            cetakLog('log-stack', 'UNDO', `Membatalkan push data "${historiTerakhir.val}"`);
+        } else {
+            arrayStack.push(historiTerakhir.val);
+            cetakLog('log-stack', 'UNDO', `Mengembalikan data pop "${historiTerakhir.val}"`);
+        }
+        gambarUlangStack();
+    }
+
+    function eksekusiRedoStack() {
+        if (historyRedo.length === 0) {
+            cetakLog('log-stack', 'ERROR', 'Tidak ada data operasi yang bisa di-redo.', 'err');
+            return;
+        }
+
+        const historiRedoTerakhir = historyRedo.pop();
+        historyUndo.push(historiRedoTerakhir);
+
+        if (historiRedoTerakhir.aksi === 'push') {
+            arrayStack.push(historiRedoTerakhir.val);
+            cetakLog('log-stack', 'REDO', `Mengulangi kembali push data "${historiRedoTerakhir.val}"`);
+        } else {
+            arrayStack.pop();
+            cetakLog('log-stack', 'REDO', `Mengulangi kembali operasi pop "${historiRedoTerakhir.val}"`);
+        }
+        gambarUlangStack();
+    }
+
+    function resetStack() {
+        arrayStack = [];
+        historyUndo = [];
+        historyRedo = [];
+        gambarUlangStack();
+        cetakLog('log-stack', 'CLEAR', 'Semua data di dalam tumpukan stack dibersihkan.', 'info');
+    }
+
+    // ============================================================
+    // LOGIKA RENDER & MANIPULASI DATA QUEUE
+    // ============================================================
+    function gambarUlangQueue() {
+        const areaCanvas = document.getElementById('canvas-queue');
+        const areaLabelStatus = document.getElementById('queue-labels-area');
+
+        if (arrayQueue.length === 0) {
+            areaCanvas.innerHTML = '<div class="kosong-text">— antrian kosong —</div>';
+            areaLabelStatus.innerHTML = '';
+            document.getElementById('que-stat-size').textContent = '0';
+            document.getElementById('que-stat-front').textContent = '—';
+            document.getElementById('que-stat-rear').textContent = '—';
+            document.getElementById('queue-count-view').textContent = '0 items';
+            return;
+        }
+
+        areaCanvas.innerHTML = '';
+        arrayQueue.forEach((nilai, idx) => {
+            if (idx > 0) {
+                const tandaPanah = document.createElement('span');
+                tandaPanah.className = 'panah-queue';
+                tandaPanah.textContent = '›';
+                areaCanvas.appendChild(tandaPanah);
+            }
+
+            const blokAntrian = document.createElement('div');
+            blokAntrian.className = 'queue-block';
+            if (idx === 0) blokAntrian.classList.add('is-front');
+            if (idx === arrayQueue.length - 1) blokAntrian.classList.add('is-rear');
+
+            blokAntrian.innerHTML = `<span class="font-mono" style="font-weight:700; font-size:14px">${nilai}</span><span class="font-mono" style="font-size:9px; color:#4a4a66">[${idx}]</span>`;
+            areaCanvas.appendChild(blokAntrian);
+        });
+
+        areaLabelStatus.innerHTML = `
+            <span class="badge-p" style="background:rgba(42,181,160,0.15); color:#2ab5a0">FRONT: "${arrayQueue[0]}"</span>
+            <span class="badge-p" style="background:rgba(42,181,160,0.08); color:#4dd4bf">REAR: "${arrayQueue[arrayQueue.length-1]}"</span>
+            <span class="badge-p" style="background:#21212b; color:#7a7a96">SIZE: ${arrayQueue.length}</span>
+        `;
+
+        document.getElementById('que-stat-size').textContent = arrayQueue.length;
+        document.getElementById('que-stat-front').textContent = arrayQueue[0];
+        document.getElementById('que-stat-rear').textContent = arrayQueue[arrayQueue.length - 1];
+        document.getElementById('queue-count-view').textContent = `${arrayQueue.length} items`;
+    }
+
+    function eksekusiEnqueue() {
+        const inputan = document.getElementById('input-queue');
+        let dataInput = inputan.value.trim();
+
+        if (!dataInput) {
+            dataInput = `T-${String(arrayQueue.length + 1).padStart(3, '0')}`;
+        }
+
+        if (arrayQueue.length >= 8) {
+            cetakLog('log-queue', 'ERROR', 'Gagal enqueue, daya tampung antrian penuh (Maksimal 8).', 'err');
+            return;
+        }
+
+        arrayQueue.push(dataInput);
+        inputan.value = '';
+        
+        gambarUlangQueue();
+        cetakLog('log-queue', 'ENQUEUE', `Data "${dataInput}" masuk ke antrian paling belakang.`);
+    }
+
+    function eksekusiDequeue() {
+        if (arrayQueue.length === 0) {
+            cetakLog('log-queue', 'ERROR', 'Antrian kosong, tidak ada item untuk dikeluarkan.', 'err');
+            return;
+        }
+
+        const dataKeluar = arrayQueue.shift();
+        gambarUlangQueue();
+        cetakLog('log-queue', 'DEQUEUE', `Item depan "${dataKeluar}" berhasil keluar dari antrian.`);
+    }
+
+    function eksekusiPeekQueue() {
+        if (arrayQueue.length === 0) {
+            cetakLog('log-queue', 'ERROR', 'Antrian kosong, tidak ada data di posisi Front.', 'err');
+            return;
+        }
+
+        const elemenFrontDOM = document.querySelector('.queue-block.is-front');
+        if (elemenFrontDOM) {
+            elemenFrontDOM.classList.add('kedip');
+            setTimeout(() => elemenFrontDOM.classList.remove('kedip'), 500);
+        }
+
+        cetakLog('log-queue', 'PEEK', `Elemen posisi Front paling depan: "${arrayQueue[0]}"`, 'info');
+    }
+
+    const ARRAY_SAMPLE_NAMA = ['Rizki', 'Aji', 'Tania', 'Rafly', 'Budi', 'Siti', 'Dedi', 'Anis'];
+    let acakIndex = 0;
+
+    function isiOtomatisQueue() {
+        if (arrayQueue.length >= 8) {
+            cetakLog('log-queue', 'ERROR', 'Antrian sudah penuh!', 'err');
+            return;
+        }
+        const dataAcak = ARRAY_SAMPLE_NAMA[acakIndex % ARRAY_SAMPLE_NAMA.length];
+        acakIndex++;
+        
+        arrayQueue.push(dataAcak);
+        gambarUlangQueue();
+        cetakLog('log-queue', 'ENQUEUE', `Data auto "${dataAcak}" ditambahkan.`);
+    }
+
+    function prosesSemuaQueue() {
+        if (arrayQueue.length === 0) {
+            cetakLog('log-queue', 'INFO', 'Tidak ada antrian yang tersisa untuk diproses.', 'info');
+            return;
+        }
+
+        let jedaWaktu = 0;
+        const salinanAntrian = [...arrayQueue];
+        
+        salinanAntrian.forEach((nilai) => {
+            setTimeout(() => {
+                if (arrayQueue.length > 0) {
+                    arrayQueue.shift();
+                    gambarUlangQueue();
+                    cetakLog('log-queue', 'PROSES', `✓ Antrian "${nilai}" rampung diproses server.`);
+                }
+            }, jedaWaktu);
+            jedaWaktu += 400; // Eksekusi beruntun per 0.4 detik
+        });
+    }
+
+    function resetQueue() {
+        arrayQueue = [];
+        gambarUlangQueue();
+        cetakLog('log-queue', 'CLEAR', 'Seluruh isi antrian dihapus.', 'info');
+    }
+
+    // ============================================================
+    // LOGIKA RENDER & MANIPULASI DATA LINKED LIST
+    // ============================================================
+    function gambarUlangLL(highlightValue = null) {
+        const areaCanvas = document.getElementById('canvas-ll');
+        const arrayDataLL = objekLL.buatMenjadiArray();
+
+        if (arrayDataLL.length === 0) {
+            areaCanvas.innerHTML = '<div class="kosong-text">— list kosong —</div>';
+            document.getElementById('ll-stat-size').textContent = '0';
+            document.getElementById('ll-stat-head').textContent = '—';
+            document.getElementById('ll-stat-tail').textContent = '—';
+            document.getElementById('ll-count-view').textContent = '0 nodes';
+            return;
+        }
+
+        areaCanvas.innerHTML = '';
+        arrayDataLL.forEach((nilai, idx) => {
+            const wadahItem = document.createElement('div');
+            wadahItem.className = 'll-item';
+
+            const boxNode = document.createElement('div');
+            boxNode.className = 'll-node-box';
+            
+            const cekHead = (idx === 0);
+            const cekTail = (idx === arrayDataLL.length - 1);
+
+            if (cekHead) boxNode.classList.add('is-head');
+            if (cekTail) boxNode.classList.add('is-tail');
+            if (nilai === highlightValue) boxNode.classList.add('kedip');
+
+            boxNode.innerHTML = `
+                <div class="node-val">${nilai}</div>
+                <div class="node-next">${cekTail ? 'NULL' : 'next'}</div>
+            `;
+
+            // Cetak tulisan penunjuk posisi HEAD / TAIL di atas kotak
+            if (cekHead || cekTail) {
+                const labelPosisi = document.createElement('div');
+                labelPosisi.className = 'label-headtail';
+                if (cekHead) {
+                    labelPosisi.style.color = '#e86a3a';
+                    labelPosisi.textContent = 'HEAD';
+                } else {
+                    labelPosisi.style.color = '#f0906a';
+                    labelPosisi.textContent = 'TAIL';
+                }
+                wadahItem.appendChild(labelPosisi);
+            }
+
+            wadahItem.appendChild(boxNode);
+
+            // Sambungkan panah penunjuk alamat link memory
+            if (!cekTail) {
+                const elemenPanah = document.createElement('div');
+                elemenPanah.className = 'panah-ll';
+                elemenPanah.textContent = '→';
+                wadahItem.appendChild(elemenPanah);
+            } else {
+                // Berakhir di tujuan NULL
+                const elemenNull = document.createElement('div');
+                elemenNull.innerHTML = '<div class="panah-ll">→</div><div class="box-null">NULL</div>';
+                elemenNull.style.display = 'flex';
+                elemenNull.style.alignItems = 'center';
+                wadahItem.appendChild(elemenNull);
+            }
+
+            areaCanvas.appendChild(wadahItem);
+        });
+
+        document.getElementById('ll-stat-size').textContent = objekLL.size;
+        document.getElementById('ll-stat-head').textContent = objekLL.head.val;
+        document.getElementById('ll-stat-tail').textContent = objekLL.tail.val;
+        document.getElementById('ll-count-view').textContent = `${objekLL.size} nodes`;
+    }
+
+    function eksekusiInsertHead() {
+        const inputan = document.getElementById('input-ll');
+        let dataInput = inputan.value.trim();
+
+        if (!dataInput) dataInput = `Track_${objekLL.size + 1}`;
+
+        if (objekLL.size >= 10) {
+            cetakLog('log-ll', 'ERROR', 'List sudah terlalu panjang! Batas tampung simulasi optimal adalah 10.', 'err');
+            return;
+        }
+
+        objekLL.tambahDepan(dataInput);
+        inputan.value = '';
+        gambarUlangLL(dataInput);
+        cetakLog('log-ll', 'INSERT HEAD', `Menyisipkan "${dataInput}" sebagai simpul HEAD yang baru.`);
+    }
+
+    function eksekusiInsertTail() {
+        const inputan = document.getElementById('input-ll');
+        let dataInput = inputan.value.trim();
+
+        if (!dataInput) dataInput = `Track_${objekLL.size + 1}`;
+
+        if (objekLL.size >= 10) {
+            cetakLog('log-ll', 'ERROR', 'List sudah terlalu panjang! Batas tampung simulasi optimal adalah 10.', 'err');
+            return;
+        }
+
+        objekLL.tambahBelakang(dataInput);
+        inputan.value = '';
+        gambarUlangLL(dataInput);
+        cetakLog('log-ll', 'INSERT TAIL', `Menyematkan "${dataInput}" di ujung posisi TAIL.`);
+    }
+
+    function eksekusiDeleteHead() {
+        const dataTerhapus = objekLL.hapusDepan();
+        if (dataTerhapus === null) {
+            cetakLog('log-ll', 'ERROR', 'Linked list kosong, tidak ada data simpul yang bisa dihapus.', 'err');
+            return;
+        }
+        gambarUlangLL();
+        cetakLog('log-ll', 'DELETE HEAD', `Simpul HEAD lama yaitu "${dataTerhapus}" berhasil dilenyapkan.`);
+    }
+
+    function eksekusiDeleteTail() {
+        const dataTerhapus = objekLL.hapusBelakang();
+        if (dataTerhapus === null) {
+            cetakLog('log-ll', 'ERROR', 'Linked list kosong, tidak ada data simpul yang bisa dihapus.', 'err');
+            return;
+        }
+        gambarUlangLL();
+        cetakLog('log-ll', 'DELETE TAIL', `Simpul TAIL lama yaitu "${dataTerhapus}" berhasil dilenyapkan.`);
+    }
+
+    const PLAYLIST_CONTOH = ['Song_Bohemian', 'Song_Levitating', 'Song_Blinding', 'Song_Stay', 'Song_Flowers', 'Song_EasyOnMe'];
+    let laguIndex = 0;
+
+    function isiOtomatisLL() {
+        if (objekLL.size >= 8) {
+            cetakLog('log-ll', 'ERROR', 'List simulasi penuh!', 'err');
+            return;
+        }
+        const laguAcak = PLAYLIST_CONTOH[laguIndex % PLAYLIST_CONTOH.length];
+        laguIndex++;
+        
+        objekLL.tambahBelakang(laguAcak);
+        gambarUlangLL(laguAcak);
+        cetakLog('log-ll', 'INSERT TAIL', `Menambahkan "${laguAcak}" via auto fill.`);
+    }
+
+    function eksekusiTraverseLL() {
+        if (objekLL.size === 0) {
+            cetakLog('log-ll', 'ERROR', 'Linked list kosong, penelusuran dibatalkan.', 'err');
+            return;
+        }
+        const dataArray = objekLL.buatMenjadiArray();
+        cetakLog('log-ll', 'TRAVERSE', `Alur penelusuran: ${dataArray.join(' → ')} → NULL`);
+
+        const seluruhKotakNode = document.querySelectorAll('.ll-node-box');
+        seluruhKotakNode.forEach((box, i) => {
+            setTimeout(() => {
+                box.classList.add('kedip');
+                setTimeout(() => box.classList.remove('kedip'), 400);
+            }, i * 280);
+        });
+    }
+
+    function resetLL() {
+        objekLL = new DoublyLinkedList();
+        gambarUlangLL();
+        cetakLog('log-ll', 'CLEAR', 'Linked List dikosongkan.', 'info');
+    }
+
+    // Inisialisasi awal saat halaman web pertama kali dimuat browser
+    gambarUlangStack();
+    gambarUlangQueue();
+    gambarUlangLL();
+</script>
+
+</body>
+</html>
